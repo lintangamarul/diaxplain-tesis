@@ -110,18 +110,20 @@
             <h1 class="text-2xl font-extrabold text-slate-900">Skrining Status Diabetes (21 Indikator)</h1>
             <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Lengkapi 3 tahap formulir terstruktur berikut untuk analisis XGBoost, kontribusi TreeSHAP, dan narasi LLM.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs shrink-0">
-            <span class="text-slate-500 font-semibold mr-1">Simulasi Kasus:</span>
-            <button type="button" @click="applyPreset('healthy')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold whitespace-nowrap transition">
-                Sehat
-            </button>
-            <button type="button" @click="applyPreset('prediabetes')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold whitespace-nowrap transition">
-                Prediabetes
-            </button>
-            <button type="button" @click="applyPreset('diabetes')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold whitespace-nowrap transition">
-                Risiko Tinggi
-            </button>
-        </div>
+        @if($user->isAdmin())
+            <div class="flex flex-wrap items-center gap-1.5 text-xs shrink-0">
+                <span class="text-slate-500 font-semibold mr-1">Preset Uji Model (Admin):</span>
+                <button type="button" @click="applyPreset('healthy')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold whitespace-nowrap transition">
+                    Profil Rendah
+                </button>
+                <button type="button" @click="applyPreset('prediabetes')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold whitespace-nowrap transition">
+                    Profil Sedang
+                </button>
+                <button type="button" @click="applyPreset('diabetes')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold whitespace-nowrap transition">
+                    Profil Tinggi
+                </button>
+            </div>
+        @endif
     </div>
 
     <!-- 3-Step Structured Progress Bar & Tabs -->

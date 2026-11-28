@@ -9,8 +9,8 @@ Panduan ini ditujukan bagi **Tenaga Medis / Klinisi** (dokter, perawat, atau pak
 
 ## 1. Masuk sebagai Tenaga Medis
 
-1. Buka `/login` dan masukkan akun Tenaga Medis yang telah didaftarkan oleh Administrator.
-2. Untuk simulasi cepat, gunakan akun demo `nakes@diaxplain.id` (sandi: `password`) atau klik **Mode Demo Sidang** di pojok kanan bawah → **2. Tenaga Medis / Klinisi**.
+1. Buka `/login` dan masukkan email serta kata sandi akun Tenaga Medis yang telah didaftarkan oleh Administrator.
+2. Disarankan segera mengganti kata sandi awal Anda melalui menu profil di pojok kanan atas → **Profil & Ubah Kata Sandi** (`/akun/keamanan`).
 3. Setelah masuk, sidebar kiri akan menampilkan kategori tambahan **`KLINIS & EVALUASI`** dengan menu **Penilaian Narasi (RM6)**.
 
 ---

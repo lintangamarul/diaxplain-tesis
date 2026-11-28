@@ -81,25 +81,45 @@ class AuthController extends Controller
         return redirect()->route('dashboard')->with('success', 'Selamat datang di DiaXplain! Akun Anda berhasil dibuat.');
     }
 
-    public function quickDemoLogin(Request $request, string $role): RedirectResponse
+    public function showAccountSecurity(Request $request): View
     {
-        $emailMap = [
-            'admin' => 'admin@diaxplain.id',
-            'nakes' => 'nakes@diaxplain.id',
-            'pengguna' => 'pengguna@diaxplain.id',
-        ];
-        $email = $emailMap[$role] ?? 'pengguna@diaxplain.id';
-        $user = User::where('email', $email)->first();
+        return view('account.security', [
+            'user' => $request->user(),
+        ]);
+    }
 
-        if (!$user) {
-            return redirect()->route('login')->withErrors(['email' => 'Akun demo belum di-seed.']);
-        }
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+        ]);
 
-        Auth::login($user);
+        $user->update(['name' => trim($validated['name'])]);
+        AuditLog::record('akun.ubah_profil', $user->email, [], $user->id);
+
+        return back()->with('success', 'Nama profil akun Anda berhasil diperbarui.');
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+        ], [
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'password.different' => 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
+        ]);
+
+        $user->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
         $request->session()->regenerate();
-        AuditLog::record('auth.demo_switch', $user->email, ['role' => $user->role], $user->id);
+        AuditLog::record('akun.ubah_sandi', $user->email, [], $user->id);
 
-        return redirect()->route('dashboard')->with('success', "Berhasil masuk sebagai akun demo: {$user->displayName()} — {$user->roleBadgeLabel()}.");
+        return back()->with('success', 'Kata sandi Anda berhasil diperbarui dengan aman.');
     }
 
     public function logout(Request $request): RedirectResponse

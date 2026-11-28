@@ -84,15 +84,19 @@ cd web && php artisan serve --port=8000
 
 Buka http://127.0.0.1:8000
 
-## Akun Demo (Seeder)
+## Autentikasi & Akun Awal (Seeder)
 
-| Peran | Email | Password |
-|---|---|---|
-| Admin / Peneliti | `admin@diaxplain.id` | `password` |
-| Tenaga Medis | `nakes@diaxplain.id` | `password` |
-| Pengguna Umum | `pengguna@diaxplain.id` | `password` |
+Seluruh halaman operasional dilindungi autentikasi email + kata sandi, *rate limiting* login, enkripsi API key di basis data, dan kontrol peran (RBAC).
 
-> Ubah password dan nonaktifkan tombol demo-login sebelum deployment publik.
+Kata sandi awal akun seeder diatur melalui variabel `.env` (`SEED_ADMIN_PASSWORD`, `SEED_NAKES_PASSWORD`, `SEED_USER_PASSWORD` di `web/.env`). Nilai bawaan jika tidak diisi pada `.env`:
+
+| Peran | Email | Variabel `.env` | Nilai Bawaan Lokal |
+|---|---|---|---|
+| Admin / Peneliti | `admin@diaxplain.id` | `SEED_ADMIN_PASSWORD` | `DiaXplain#Admin2026!` |
+| Tenaga Medis | `nakes@diaxplain.id` | `SEED_NAKES_PASSWORD` | `DiaXplain#Nakes2026!` |
+| Pengguna Umum | `pengguna@diaxplain.id` | `SEED_USER_PASSWORD` | `DiaXplain#User2026!` |
+
+> **Wajib sebelum publikasi:** Atur `APP_ENV=production`, `APP_DEBUG=false`, ganti `ML_SERVICE_TOKEN` / `SERVICE_TOKEN` dengan token acak panjang, dan ubah kata sandi akun Admin segera setelah login melalui menu **Profil & Ubah Kata Sandi** (`/akun/keamanan`). Seeder menggunakan `firstOrCreate` sehingga tidak akan menimpa kata sandi yang sudah diubah.
 
 ## Konfigurasi API Key LLM (tanpa Ollama)
 

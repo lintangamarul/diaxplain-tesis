@@ -77,7 +77,7 @@ class DashboardController extends Controller
                 'total_ratings' => NarrativeRating::count(),
                 'llm_provider' => Setting::getValue('llm_provider', 'openai_compatible'),
                 'llm_model' => Setting::getValue('llm_model', 'gpt-4o-mini'),
-                'llm_key_configured' => !empty(Setting::getValue('llm_api_key', '')),
+                'llm_key_configured' => !empty(Setting::getSecret('llm_api_key', '')),
                 'ml_health' => $mlClient->health(),
             ];
         }

@@ -17,9 +17,9 @@ Panduan ini ditujukan bagi **Pengguna Umum (Masyarakat / Individu)** yang ingin 
    - Centang kotak persetujuan pemahaman bahwa DiaXplain bukan alat diagnosis medis.
 3. Klik **Buat Akun & Mulai Skrining**. Anda akan otomatis masuk ke halaman **Dashboard**.
 
-### B. Masuk dengan Akun Terdaftar / Akun Demo
-1. Klik **Masuk** (`/login`), lalu masukkan email dan kata sandi Anda.
-2. Untuk simulasi cepat tanpa mendaftar, gunakan akun demo `pengguna@diaxplain.id` (sandi: `password`) atau klik tombol **Mode Demo Sidang** di pojok kanan bawah layar → pilih **1. Pengguna Umum**.
+### B. Masuk dengan Akun Terdaftar
+1. Klik **Masuk** (`/login`), lalu masukkan alamat email dan kata sandi akun terdaftar Anda.
+2. Setelah masuk, Anda juga dapat mengganti kata sandi kapan saja melalui menu profil di pojok kanan atas → **Profil & Ubah Kata Sandi** (`/akun/keamanan`).
 
 ---
 
@@ -41,8 +41,6 @@ Klik tombol **`+ Skrining Baru`** pada topbar atau sidebar (`/skrining/baru`). F
 2. **Usia Saat Ini (Tahun)**: Ketik usia Anda (minimal 18 tahun). Sistem otomatis memetakan ke 13 kategori usia BRFSS (`Age`).
 3. **Kalkulator BMI Otomatis**: Masukkan **Berat Badan (kg)** dan **Tinggi Badan (cm)** — nilai **BMI** serta kategori status gizinya (*Normal Ideal*, *Overweight*, *Obesitas*) akan dihitung otomatis. Anda juga dapat menyesuaikan nilai `BMI` secara langsung.
 4. **Persetujuan**: Pastikan kotak persetujuan pemrosesan 21 indikator dan pemahaman non-diagnostik tercentang, lalu klik **Lanjut Tahap Berikutnya →**.
-
-*(Tips Uji Coba: Di kanan atas halaman tersedia tombol **Simulasi Kasus** — `Sehat`, `Prediabetes`, `Risiko Tinggi` — untuk mengisi contoh profil secara instan.)*
 
 ### Tahap 2: Riwayat Medis
 Jawab kondisi klinis yang pernah Anda alami:

@@ -36,7 +36,7 @@ class MlClient
                 'provider' => Setting::getValue('llm_provider', 'openai_compatible'),
                 'model' => Setting::getValue('llm_model', 'gpt-4o-mini'),
                 'base_url' => Setting::getValue('llm_base_url', 'https://api.openai.com/v1'),
-                'api_key_configured' => !empty(Setting::getValue('llm_api_key', '')),
+                'api_key_configured' => !empty(Setting::getSecret('llm_api_key', '')),
                 'prompt_version' => Setting::getValue('llm_prompt_version', 'p1.0'),
             ],
         ];
@@ -69,7 +69,7 @@ class MlClient
         // Attach runtime LLM API key settings configured in Laravel Admin UI
         $structuredPayload['llm_config'] = [
             'provider' => Setting::getValue('llm_provider', 'openai_compatible'),
-            'api_key' => Setting::getValue('llm_api_key', ''),
+            'api_key' => Setting::getSecret('llm_api_key', ''),
             'base_url' => Setting::getValue('llm_base_url', 'https://api.openai.com/v1'),
             'model' => Setting::getValue('llm_model', 'gpt-4o-mini'),
             'temperature' => (float) Setting::getValue('llm_temperature', '0.2'),
@@ -110,7 +110,7 @@ class MlClient
         // If FastAPI is offline, still allow testing the 3rd-party LLM API directly from Laravel HTTP client!
         $testResult = null;
         if (!empty($configPayload['test_connection'])) {
-            $apiKey = trim((string) ($configPayload['api_key'] ?? Setting::getValue('llm_api_key', '')));
+            $apiKey = trim((string) ($configPayload['api_key'] ?? Setting::getSecret('llm_api_key', '')));
             $provider = (string) ($configPayload['provider'] ?? 'openai_compatible');
             $baseUrl = rtrim((string) ($configPayload['base_url'] ?? 'https://api.openai.com/v1'), '/');
             $model = (string) ($configPayload['model'] ?? 'gpt-4o-mini');

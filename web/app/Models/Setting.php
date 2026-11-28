@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
 
 class Setting extends Model
 {
@@ -31,6 +32,36 @@ class Setting extends Model
             ['key' => $key],
             ['value' => is_array($value) ? json_encode($value) : (string) $value]
         );
+    }
+
+    public static function getSecret(string $key, string $default = ''): string
+    {
+        $raw = (string) static::getValue($key, '');
+        if ($raw === '') {
+            return $default;
+        }
+
+        if (str_starts_with($raw, 'enc:')) {
+            try {
+                return Crypt::decryptString(substr($raw, 4));
+            } catch (\Throwable) {
+                return $default;
+            }
+        }
+
+        // Legacy plaintext fallback
+        return $raw;
+    }
+
+    public static function setSecret(string $key, string $value): void
+    {
+        $clean = trim($value);
+        if ($clean === '') {
+            static::setValue($key, '');
+            return;
+        }
+
+        static::setValue($key, 'enc:' . Crypt::encryptString($clean));
     }
 }
 

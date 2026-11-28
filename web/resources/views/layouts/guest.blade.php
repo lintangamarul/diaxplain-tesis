@@ -157,7 +157,6 @@
         </div>
     </footer>
 
-    @include('layouts.partials.demo-switcher')
     @include('layouts.partials.core-scripts')
     @stack('scripts')
 </body>
