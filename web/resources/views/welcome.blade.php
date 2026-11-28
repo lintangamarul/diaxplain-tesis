@@ -41,21 +41,15 @@
                             Buka Workspace
                         </a>
                     @else
-                        <form action="{{ route('demo.login', 'pengguna') }}" method="POST" class="inline">
-                            @csrf
-                            <button type="submit" class="px-5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm shadow-md transition inline-flex items-center gap-2 whitespace-nowrap">
-                                <span>Coba Skrining Demo</span>
-                                <svg aria-hidden="true" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-                                </svg>
-                            </button>
-                        </form>
-                        <form action="{{ route('demo.login', 'admin') }}" method="POST" class="inline">
-                            @csrf
-                            <button type="submit" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm border border-white/20 transition whitespace-nowrap">
-                                Dashboard Riset &amp; API Key AI
-                            </button>
-                        </form>
+                        <a href="{{ route('register') }}" class="px-5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm shadow-md transition inline-flex items-center gap-2 whitespace-nowrap">
+                            <span>Daftar &amp; Mulai Skrining</span>
+                            <svg aria-hidden="true" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                            </svg>
+                        </a>
+                        <a href="{{ route('login') }}" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm border border-white/20 transition whitespace-nowrap">
+                            Masuk ke Akun
+                        </a>
                     @endauth
                 </div>
             </div>

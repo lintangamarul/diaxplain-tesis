@@ -79,7 +79,7 @@ class AdminController extends Controller
             ->take(20)
             ->get();
 
-        $rawKey = (string) Setting::getValue('llm_api_key', '');
+        $rawKey = Setting::getSecret('llm_api_key', '');
         $maskedKey = strlen($rawKey) > 8
             ? substr($rawKey, 0, 6) . str_repeat('*', max(8, strlen($rawKey) - 10)) . substr($rawKey, -4)
             : '';
@@ -121,12 +121,12 @@ class AdminController extends Controller
 
         $newKey = trim((string) ($validated['api_key'] ?? ''));
         if ($request->boolean('clear_api_key')) {
-            Setting::setValue('llm_api_key', '');
+            Setting::setSecret('llm_api_key', '');
         } elseif ($newKey !== '' && !str_starts_with($newKey, '****')) {
-            Setting::setValue('llm_api_key', $newKey);
+            Setting::setSecret('llm_api_key', $newKey);
         }
 
-        $effectiveKey = (string) Setting::getValue('llm_api_key', '');
+        $effectiveKey = Setting::getSecret('llm_api_key', '');
 
         $syncRes = $mlClient->updateLlmConfig([
             'provider' => $validated['provider'],
@@ -193,10 +193,16 @@ class AdminController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
 
+        if ((int) $user->id === (int) $request->user()->id) {
+            if ($validated['role'] !== 'admin' || !$validated['is_active']) {
+                return back()->with('warning', 'Demi keamanan sistem, Anda tidak dapat menurunkan peran atau menonaktifkan akun Administrator Anda sendiri.');
+            }
+        }
+
         $user->update($validated);
         AuditLog::record('admin.ubah_role_pengguna', $user->email, $validated);
 
-        return back()->with('success', "Peran dan status akun {$user->name} berhasil diperbarui.");
+        return back()->with('success', "Peran dan status akun {$user->displayName()} berhasil diperbarui.");
     }
 
     public function exportRatingsCsv(): StreamedResponse

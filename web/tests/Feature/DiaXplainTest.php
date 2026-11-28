@@ -134,6 +134,8 @@ class DiaXplainTest extends TestCase
 
         $user = User::where('email', 'pengguna@diaxplain.id')->firstOrFail();
 
+        $existingIds = Screening::where('user_id', $user->id)->pluck('id')->all();
+
         $response = $this->actingAs($user)->post('/skrining', [
             'consent_data' => '1',
             'height_cm' => 170,
@@ -160,7 +162,9 @@ class DiaXplainTest extends TestCase
             'Income' => 6,
         ]);
 
-        $screening = Screening::where('user_id', $user->id)->latest('id')->firstOrFail();
+        $screening = Screening::where('user_id', $user->id)
+            ->whereNotIn('id', $existingIds)
+            ->firstOrFail();
         $response->assertRedirect(route('skrining.show', $screening));
 
         $this->actingAs($user)
@@ -245,7 +249,69 @@ class DiaXplainTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->assertSame('sk-test-thirdparty-key-1234567890', Setting::getValue('llm_api_key'));
+        // Raw stored value must be encrypted (not plaintext) and decryptable via getSecret
+        $this->assertStringStartsWith('enc:', (string) Setting::getValue('llm_api_key'));
+        $this->assertSame('sk-test-thirdparty-key-1234567890', Setting::getSecret('llm_api_key'));
+
+        // Admin cannot demote or deactivate themselves
+        $this->actingAs($admin)
+            ->patch(route('admin.users.role', $admin), [
+                'role' => 'pengguna',
+                'is_active' => 0,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('warning');
+
+        $admin->refresh();
+        $this->assertSame('admin', $admin->role);
+        $this->assertTrue($admin->is_active);
+    }
+
+    public function test_production_auth_enforced_and_no_demo_bypass_exists(): void
+    {
+        // Demo login endpoints must not exist
+        $this->post('/demo-login/admin')->assertStatus(404);
+        $this->post('/demo-login/nakes')->assertStatus(404);
+        $this->post('/demo-login/pengguna')->assertStatus(404);
+
+        // Protected routes must redirect unauthenticated users to /login
+        foreach (['/dashboard', '/skrining/baru', '/nakes/penilaian', '/admin/eksperimen', '/admin/llm-config', '/akun/keamanan'] as $protectedUrl) {
+            $this->get($protectedUrl)->assertRedirect(route('login'));
+        }
+
+        // Guest pages have zero demo switcher / demo credential leaks
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('Daftar &amp; Mulai Skrining', false)
+            ->assertDontSee('Mode Demo Sidang')
+            ->assertDontSee('/demo-login/');
+
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertSee('Autentikasi Terproteksi')
+            ->assertDontSee('Akses Cepat Akun Demo')
+            ->assertDontSee('Mode Demo Sidang');
+
+        // Wrong password is rejected
+        $this->post('/login', [
+            'email' => 'admin@diaxplain.id',
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Valid password authenticates (redirecting to intended protected URL) and allows password update
+        $this->post('/login', [
+            'email' => 'admin@diaxplain.id',
+            'password' => env('SEED_ADMIN_PASSWORD', 'DiaXplain#Admin2026!'),
+        ])->assertRedirect(route('account.security'));
+        $this->assertAuthenticated();
+
+        $this->get('/akun/keamanan')->assertStatus(200)->assertSee('Ubah Kata Sandi');
+        $this->put('/akun/sandi', [
+            'current_password' => env('SEED_ADMIN_PASSWORD', 'DiaXplain#Admin2026!'),
+            'password' => 'SandiBaruKuat#2026',
+            'password_confirmation' => 'SandiBaruKuat#2026',
+        ])->assertRedirect()->assertSessionHas('success');
     }
 
     public function test_saas_ui_refactor_multi_role_rendering_and_clean_display_names(): void
@@ -265,21 +331,20 @@ class DiaXplainTest extends TestCase
         $this->assertSame('dr. Ratna Kusuma, Sp.PD', $nakes->displayName());
         $this->assertSame('Lintang Amarul Fatah', $admin->displayName());
 
-        // Demo login flash message has no duplicated role suffix
-        $this->post('/demo-login/pengguna')
-            ->assertRedirect(route('dashboard'))
-            ->assertSessionHas('success', 'Berhasil masuk sebagai akun demo: Budi Santoso — Pengguna Umum.');
-
-        // Pengguna Umum workspace & pages
+        // Pengguna Umum workspace & pages (no admin preset buttons, no demo switcher)
         $this->actingAs($pengguna)
             ->get('/dashboard')
             ->assertStatus(200)
             ->assertSee('Selamat datang, Budi Santoso')
-            ->assertDontSee('Budi Santoso (Pengguna Umum)')
+            ->assertDontSee('Mode Demo Sidang')
             ->assertDontSee('Klinis &amp; Evaluasi', false)
             ->assertDontSee('Riset &amp; Sistem', false);
 
-        $this->actingAs($pengguna)->get('/skrining/baru')->assertStatus(200)->assertSee('Profil &amp; Biometrik', false);
+        $this->actingAs($pengguna)
+            ->get('/skrining/baru')
+            ->assertStatus(200)
+            ->assertSee('Profil &amp; Biometrik', false)
+            ->assertDontSee('Preset Uji Model (Admin)');
         $this->actingAs($pengguna)->get('/skrining/riwayat')->assertStatus(200)->assertSee('Privasi &amp; Hak Penghapusan Data Pribadi', false);
         $this->actingAs($pengguna)->get('/skrining/bandingkan')->assertStatus(200)->assertSee('Legenda Kontribusi Fitur TreeSHAP');
 
@@ -288,7 +353,6 @@ class DiaXplainTest extends TestCase
             ->get('/dashboard')
             ->assertStatus(200)
             ->assertSee('dr. Ratna Kusuma, Sp.PD')
-            ->assertDontSee('dr. Ratna Kusuma, Sp.PD (Tenaga Medis)')
             ->assertSee('Penilaian Narasi (RM6)');
 
         $this->actingAs($nakes)->get('/nakes/penilaian')->assertStatus(200)->assertSee('Formulir Rubrik Likert');

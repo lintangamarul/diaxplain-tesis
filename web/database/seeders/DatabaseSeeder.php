@@ -14,55 +14,59 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::updateOrCreate(
+        $adminPassword = (string) env('SEED_ADMIN_PASSWORD', 'DiaXplain#Admin2026!');
+        $nakesPassword = (string) env('SEED_NAKES_PASSWORD', 'DiaXplain#Nakes2026!');
+        $userPassword = (string) env('SEED_USER_PASSWORD', 'DiaXplain#User2026!');
+
+        $admin = User::firstOrCreate(
             ['email' => 'admin@diaxplain.id'],
             [
-                'name' => 'Lintang Amarul Fatah (Admin & Peneliti)',
-                'password' => Hash::make('password'),
+                'name' => 'Lintang Amarul Fatah',
+                'password' => Hash::make($adminPassword),
                 'role' => 'admin',
                 'is_active' => true,
                 'consent_at' => now(),
             ]
         );
 
-        $nakes1 = User::updateOrCreate(
+        $nakes1 = User::firstOrCreate(
             ['email' => 'nakes@diaxplain.id'],
             [
-                'name' => 'dr. Ratna Kusuma, Sp.PD (Tenaga Medis)',
-                'password' => Hash::make('password'),
+                'name' => 'dr. Ratna Kusuma, Sp.PD',
+                'password' => Hash::make($nakesPassword),
                 'role' => 'nakes',
                 'is_active' => true,
                 'consent_at' => now(),
             ]
         );
 
-        $nakes2 = User::updateOrCreate(
+        $nakes2 = User::firstOrCreate(
             ['email' => 'nakes2@diaxplain.id'],
             [
-                'name' => 'dr. Hendra Wijaya, M.Kes (Penilai Klinis 2)',
-                'password' => Hash::make('password'),
+                'name' => 'dr. Hendra Wijaya, M.Kes',
+                'password' => Hash::make($nakesPassword),
                 'role' => 'nakes',
                 'is_active' => true,
                 'consent_at' => now(),
             ]
         );
 
-        $nakes3 = User::updateOrCreate(
+        $nakes3 = User::firstOrCreate(
             ['email' => 'nakes3@diaxplain.id'],
             [
-                'name' => 'Ns. Siti Aminah, S.Kep (Penilai Klinis 3)',
-                'password' => Hash::make('password'),
+                'name' => 'Ns. Siti Aminah, S.Kep',
+                'password' => Hash::make($nakesPassword),
                 'role' => 'nakes',
                 'is_active' => true,
                 'consent_at' => now(),
             ]
         );
 
-        $pengguna = User::updateOrCreate(
+        $pengguna = User::firstOrCreate(
             ['email' => 'pengguna@diaxplain.id'],
             [
-                'name' => 'Budi Santoso (Pengguna Umum)',
-                'password' => Hash::make('password'),
+                'name' => 'Budi Santoso',
+                'password' => Hash::make($userPassword),
                 'role' => 'pengguna',
                 'is_active' => true,
                 'consent_at' => now(),

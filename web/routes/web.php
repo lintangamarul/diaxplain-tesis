@@ -18,12 +18,16 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 });
-Route::post('/demo-login/{role}', [AuthController::class, 'quickDemoLogin'])->name('demo.login');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // Authenticated Routes (All Active Roles: pengguna, nakes, admin)
 Route::middleware(['auth', 'role:pengguna|nakes|admin'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Pengaturan Akun & Keamanan (Ubah Profil & Kata Sandi)
+    Route::get('/akun/keamanan', [AuthController::class, 'showAccountSecurity'])->name('account.security');
+    Route::put('/akun/profil', [AuthController::class, 'updateProfile'])->name('account.profile.update');
+    Route::put('/akun/sandi', [AuthController::class, 'updatePassword'])->name('account.password.update');
 
     // Skrining 21 Fitur & Laporan SPK
     Route::get('/skrining/baru', [ScreeningController::class, 'create'])->name('skrining.create');

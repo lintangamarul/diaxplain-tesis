@@ -23,6 +23,7 @@ Dokumen ini merupakan titik masuk utama bagi seluruh pengguna aplikasi **DiaXpla
 | Beranda & Metodologi Model (`/`, `/tentang-model`) | ✓ | ✓ | ✓ | ✓ |
 | Daftar & Masuk Akun (`/register`, `/login`) | ✓ | — | — | — |
 | Dashboard Personal & KPI Skrining (`/dashboard`) | — | ✓ | ✓ | ✓ (Tab Workspace) |
+| Profil & Ubah Kata Sandi (`/akun/keamanan`) | — | ✓ | ✓ | ✓ |
 | Skrining Baru 21 Indikator (`/skrining/baru`) | — | ✓ (Mandiri) | ✓ (+ Pseudonim & Gaya Bahasa) | ✓ (+ Pseudonim & Gaya Bahasa) |
 | Laporan Detail SPK: Probabilitas, TreeSHAP, Narasi LLM, PDF (`/skrining/{id}`) | — | ✓ (Milik Sendiri) | ✓ (Milik Sendiri) | ✓ (Semua / Milik Sendiri) |
 | Riwayat Skrining, Filter & Pencarian (`/skrining/riwayat`) | — | ✓ | ✓ | ✓ |
@@ -36,17 +37,14 @@ Dokumen ini merupakan titik masuk utama bagi seluruh pengguna aplikasi **DiaXpla
 
 ---
 
-## 3. Akun Demo & Mode Demo Sidang
+## 3. Autentikasi & Keamanan Akun
 
-Untuk keperluan demonstrasi, pengujian, atau sidang tesis, aplikasi menyediakan **3 akun demo bawaan** (hasil *seeder*) dengan kata sandi default **`password`**:
+Seluruh halaman workspace wajib diakses melalui autentikasi resmi di `/login` (dilengkapi *rate limiting* dan regenerasi sesi). Tidak ada tombol bypass atau pengalih akun tanpa autentikasi.
 
-| Peran | Email | Password |
-|---|---|---|
-| **Admin & Peneliti** | `admin@diaxplain.id` | `password` |
-| **Tenaga Medis / Klinisi** | `nakes@diaxplain.id` | `password` |
-| **Pengguna Umum** | `pengguna@diaxplain.id` | `password` |
-
-> **Cara Berpindah Peran 1-Klik:** Klik tombol mengambang **"Mode Demo Sidang"** di pojok kanan bawah layar, lalu pilih peran yang ingin disimulasikan. Anda akan langsung masuk ke *workspace* peran tersebut.
+- **Pengguna Umum** dapat mendaftar mandiri melalui `/register` dan langsung mendapatkan peran `pengguna`.
+- **Tenaga Medis (`nakes`)** dan **Admin & Peneliti (`admin`)** hanya dapat dibuat atau ditetapkan perannya oleh Administrator melalui menu **Tata Kelola → Manajemen Pengguna & RBAC** (`/admin/users`).
+- **Ubah Kata Sandi**: Setiap pengguna dapat memperbarui nama profil dan mengganti kata sandi secara mandiri melalui menu profil di pojok kanan atas → **Profil & Ubah Kata Sandi** (`/akun/keamanan`).
+- **Akun Awal Seeder**: Kredensial awal dikelola lewat variabel `SEED_ADMIN_PASSWORD`, `SEED_NAKES_PASSWORD`, dan `SEED_USER_PASSWORD` pada `web/.env`. Segera ganti kata sandi Admin setelah instalasi pertama.
 
 ---
 

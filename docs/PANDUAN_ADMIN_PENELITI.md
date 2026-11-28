@@ -6,7 +6,7 @@ Panduan ini ditujukan bagi **Administrator & Peneliti Tesis** (`admin`) untuk me
 
 ## 1. Masuk & Mengenal Tab Workspace Dashboard Admin
 
-1. Masuk di `/login` menggunakan akun Administrator (`admin@diaxplain.id` / sandi default `password`, atau melalui **Mode Demo Sidang** → **3. Admin & Peneliti**).
+1. Masuk di `/login` menggunakan email dan kata sandi Administrator yang terverifikasi (segera perbarui kata sandi melalui `/akun/keamanan` setelah pemasangan awal).
 2. Pada sidebar kiri, Anda memiliki akses penuh ke seluruh 3 kategori:
    - **`UTAMA`**: Dashboard, Skrining Baru, Riwayat Skrining, Bandingkan Skrining.
    - **`KLINIS & EVALUASI`**: Penilaian Narasi (RM6).
