@@ -134,6 +134,12 @@ docker compose up --build
 - [docs/PANDUAN_TENAGA_MEDIS.md](docs/PANDUAN_TENAGA_MEDIS.md) — Panduan Tenaga Medis / Klinisi (pseudonim pasien & penilaian narasi LLM RM6)
 - [docs/PANDUAN_ADMIN_PENELITI.md](docs/PANDUAN_ADMIN_PENELITI.md) — Panduan Admin & Peneliti (eksperimen E0–E6, API key LLM, tata kelola & ekspor CSV)
 
+### Dokumentasi Penulisan Naskah Tesis (Siap Lampir ke AI)
+- [docs/TESIS_ML_AI_ALGORITMA_LENGKAP.md](docs/TESIS_ML_AI_ALGORITMA_LENGKAP.md) — Dossier lengkap ML, XGBoost, Weakness Gate, E0–E6, Optuna, TreeSHAP, Guardrail LLM 7-Lapis & seluruh metrik/rumus
+- [docs/TESIS_ARSITEKTUR_SISTEM_DIAXPLAIN.md](docs/TESIS_ARSITEKTUR_SISTEM_DIAXPLAIN.md) — Arsitektur sistem hybrid, Diagram Urutan, ERD 9 tabel, kontrak API, keamanan & hasil uji
+- [docs/TESIS_IMPLEMENTASI_WEB_DAN_FITUR.md](docs/TESIS_IMPLEMENTASI_WEB_DAN_FITUR.md) — Inventaris lengkap 16 halaman, 31 rute, rincian fitur web per peran, lapisan backend Laravel, tabel uji *Black-Box* (`U1`–`U12`), & daftar tangkapan layar BAB IV
+- [docs/TESIS_PANDUAN_PROMPT_AI.md](docs/TESIS_PANDUAN_PROMPT_AI.md) — Panduan lampiran per bab (BAB I–V), daftar gambar artefak & template prompt AI
+
 ### Dokumentasi Teknis & Riset
 - [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
 - [docs/EXPERIMENT_GUIDE.md](docs/EXPERIMENT_GUIDE.md)
