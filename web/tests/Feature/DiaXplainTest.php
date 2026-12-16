@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ImportBatch;
 use App\Models\Interpretation;
 use App\Models\Screening;
 use App\Models\Setting;
@@ -370,5 +371,158 @@ class DiaXplainTest extends TestCase
         $this->actingAs($admin)->get('/admin/models')->assertStatus(200)->assertSee('Registri Versi Model');
         $this->actingAs($admin)->get('/admin/users')->assertStatus(200)->assertSee('Lintang Amarul Fatah');
         $this->actingAs($admin)->get('/admin/audit-logs')->assertStatus(200)->assertSee('Jejak Audit Aktivitas');
+        $this->actingAs($admin)->get('/admin/impor')->assertStatus(200)->assertSee('Impor Skrining Massal');
+    }
+
+    public function test_admin_batch_import_csv_and_xlsx_with_analytics_and_rbac(): void
+    {
+        $pengguna = User::where('email', 'pengguna@diaxplain.id')->firstOrFail();
+        $nakes = User::where('email', 'nakes@diaxplain.id')->firstOrFail();
+        $admin = User::where('email', 'admin@diaxplain.id')->firstOrFail();
+
+        // RBAC: non-admin cannot access /admin/impor
+        $this->actingAs($pengguna)->get('/admin/impor')->assertStatus(403);
+        $this->actingAs($nakes)->get('/admin/impor')->assertStatus(403);
+
+        // Admin can download CSV template
+        $tplResp = $this->actingAs($admin)->get('/admin/impor/template');
+        $tplResp->assertStatus(200);
+        $this->assertStringContainsString('Nama_Responden', $tplResp->streamedContent());
+
+        // 1. Test Google Forms CSV import with natural Indonesian headers + 1 invalid/declined row
+        $csvContent = implode("\n", [
+            'Timestamp,1. Nama / Inisial / Kode Responden,2. Persetujuan Pemrosesan Data (UU PDP),3. Jenis Kelamin Biologis,4. Usia Saat Ini (Tahun),5. Berat Badan (kg),6. Tinggi Badan (cm),7. Tekanan Darah Tinggi (Hipertensi),8. Kolesterol Tinggi,9. Pemeriksaan Kolesterol (5 Tahun Terakhir),10. Riwayat Merokok,11. Riwayat Stroke,12. Penyakit Jantung Koroner,13. Aktivitas Fisik / Olahraga,14. Konsumsi Buah Harian,15. Konsumsi Sayur Harian,16. Konsumsi Alkohol Berat,17. Jaminan Kesehatan (BPJS),18. Kendala Biaya Berobat,19. Penilaian Kesehatan Umum,20. Hari Kesehatan Mental Kurang Baik,21. Hari Kesehatan Fisik Kurang Baik,22. Kesulitan Berjalan / Naik Tangga,23. Tingkat Pendidikan Terakhir,24. Tingkat Pendapatan Rumah Tangga',
+            '2026-12-14 10:01:00,GFORM-ANDI,Setuju,Laki-laki,32,66,172,Tidak,Tidak,Ya,Tidak,Tidak,Tidak,Ya,Ya,Ya,Tidak,Ya,Tidak,1 - Sangat Baik,0,0,Tidak,6 - Sarjana (S1/D4),6 - Tingkat 6',
+            '2026-12-14 10:02:00,GFORM-HARTO,Setuju,Laki-laki,65,92,163,Ya,Ya,Ya,Ya,Tidak,Ya,Tidak,Tidak,Tidak,Tidak,Ya,Ya,4 - Kurang Baik,6,12,Ya,3 - SMP / SMA belum tamat,2 - Tingkat 2',
+            '2026-12-14 10:03:00,GFORM-TOLAK,Tidak Setuju,Perempuan,40,60,160,Tidak,Tidak,Ya,Tidak,Tidak,Tidak,Ya,Ya,Ya,Tidak,Ya,Tidak,2 - Baik Sekali,0,0,Tidak,5 - Diploma,5 - Tingkat 5',
+        ]);
+
+        $csvFile = \Illuminate\Http\UploadedFile::fake()->createWithContent('responden_gform.csv', $csvContent);
+
+        $resp = $this->actingAs($admin)->post('/admin/impor', [
+            'batch_name' => 'Survei Warga Semarang Gelombang 1',
+            'audience' => 'awam',
+            'file' => $csvFile,
+        ]);
+
+        $batch = ImportBatch::where('batch_name', 'Survei Warga Semarang Gelombang 1')->firstOrFail();
+        $resp->assertRedirect(route('admin.import.show', $batch));
+
+        $this->assertSame(3, $batch->total_rows);
+        $this->assertSame(2, $batch->success_rows);
+        $this->assertSame(1, $batch->failed_rows);
+        $this->assertSame('partial', $batch->status);
+        $this->assertCount(2, $batch->screenings);
+        $this->assertNotEmpty($batch->summary_stats['top_cohort_shap'] ?? []);
+
+        // Analytics view shows both respondents, cohort stats, and skipped row log
+        $this->actingAs($admin)
+            ->get(route('admin.import.show', $batch))
+            ->assertStatus(200)
+            ->assertSee('Survei Warga Semarang Gelombang 1')
+            ->assertSee('GFORM-ANDI')
+            ->assertSee('GFORM-HARTO')
+            ->assertSee('GFORM-TOLAK');
+
+        // Export CSV works and includes predictions + SHAP
+        $exportResp = $this->actingAs($admin)->get(route('admin.import.export', $batch));
+        $exportResp->assertStatus(200);
+        $exportedCsv = $exportResp->streamedContent();
+        $this->assertStringContainsString('GFORM-ANDI', $exportedCsv);
+        $this->assertStringContainsString('Top_3_Faktor_TreeSHAP', $exportedCsv);
+
+        // 2. Test native XLSX import (build minimal valid OOXML XLSX via ZipArchive)
+        $tmpXlsx = tempnam(sys_get_temp_dir(), 'dx_xlsx_') . '.xlsx';
+        $zip = new \ZipArchive();
+        $zip->open($tmpXlsx, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+            . '<row r="1"><c r="A1" t="inlineStr"><is><t>Nama_Responden</t></is></c><c r="B1" t="inlineStr"><is><t>Sex</t></is></c><c r="C1" t="inlineStr"><is><t>Usia_Tahun</t></is></c><c r="D1" t="inlineStr"><is><t>Berat_Kg</t></is></c><c r="E1" t="inlineStr"><is><t>Tinggi_Cm</t></is></c><c r="F1" t="inlineStr"><is><t>HighBP</t></is></c><c r="G1" t="inlineStr"><is><t>HighChol</t></is></c><c r="H1" t="inlineStr"><is><t>GenHlth</t></is></c></row>'
+            . '<row r="2"><c r="A2" t="inlineStr"><is><t>XLSX-SITI</t></is></c><c r="B2" t="inlineStr"><is><t>Perempuan</t></is></c><c r="C2"><v>52</v></c><c r="D2"><v>78</v></c><c r="E2"><v>158</v></c><c r="F2" t="inlineStr"><is><t>Ya</t></is></c><c r="G2" t="inlineStr"><is><t>Ya</t></is></c><c r="H2"><v>3</v></c></row>'
+            . '</sheetData></worksheet>';
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $zip->close();
+
+        $xlsxFile = new \Illuminate\Http\UploadedFile($tmpXlsx, 'gform_excel.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($admin)->post('/admin/impor', [
+            'batch_name' => 'Survei Excel XLSX',
+            'audience' => 'nakes',
+            'file' => $xlsxFile,
+        ])->assertRedirect();
+
+        $xlsxBatch = ImportBatch::where('batch_name', 'Survei Excel XLSX')->firstOrFail();
+        $this->assertSame('xlsx', $xlsxBatch->file_type);
+        $this->assertSame(1, $xlsxBatch->success_rows);
+        $this->assertSame('completed', $xlsxBatch->status);
+        @unlink($tmpXlsx);
+
+        // 3. Delete batch removes batch and associated screenings cleanly
+        $this->actingAs($admin)->delete(route('admin.import.destroy', $batch))->assertRedirect(route('admin.import.index'));
+        $this->assertDatabaseMissing('import_batches', ['id' => $batch->id]);
+        $this->assertSame(0, Screening::where('import_batch_id', $batch->id)->count());
+    }
+
+    public function test_admin_global_screening_recap_and_multi_sheet_xlsx_and_csv_export(): void
+    {
+        $pengguna = User::where('email', 'pengguna@diaxplain.id')->firstOrFail();
+        $nakes = User::where('email', 'nakes@diaxplain.id')->firstOrFail();
+        $admin = User::where('email', 'admin@diaxplain.id')->firstOrFail();
+
+        // RBAC: non-admin cannot access global screening recap or export
+        $this->actingAs($pengguna)->get('/admin/skrining')->assertStatus(403);
+        $this->actingAs($pengguna)->get('/admin/skrining/export?format=xlsx')->assertStatus(403);
+        $this->actingAs($nakes)->get('/admin/skrining/export?format=csv')->assertStatus(403);
+
+        // Admin sees all users' screenings (seeded Pengguna + Nakes + Admin cases)
+        $this->actingAs($admin)
+            ->get('/admin/skrining')
+            ->assertStatus(200)
+            ->assertSee('Rekap &amp; Ekspor Riwayat Seluruh Pengguna', false)
+            ->assertSee('Budi Santoso')
+            ->assertSee('PASIEN-KLINIK-014');
+
+        // Admin can also inspect another user's screening detail report via policy
+        $budiScreening = Screening::where('user_id', $pengguna->id)->firstOrFail();
+        $this->actingAs($admin)->get(route('skrining.show', $budiScreening))->assertStatus(200);
+
+        // Export ALL users' screenings as flat UTF-8 BOM CSV
+        $csvResp = $this->actingAs($admin)->get('/admin/skrining/export?format=csv');
+        $csvResp->assertStatus(200);
+        $csvBody = $csvResp->streamedContent();
+        $this->assertStringContainsString('Kode_Skrining', $csvBody);
+        $this->assertStringContainsString('HighBP', $csvBody);
+        $this->assertStringContainsString('Top1_TreeSHAP', $csvBody);
+        $this->assertStringContainsString('Budi Santoso', $csvBody);
+        $this->assertStringContainsString('PASIEN-KLINIK-014', $csvBody);
+
+        // Export ALL users' screenings as native multi-sheet Excel (.xlsx)
+        $xlsxResp = $this->actingAs($admin)->get('/admin/skrining/export?format=xlsx');
+        $xlsxResp->assertStatus(200);
+        $filePath = $xlsxResp->getFile()->getPathname();
+        $this->assertFileExists($filePath);
+
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($filePath) === true);
+        $wbXml = (string) $zip->getFromName('xl/workbook.xml');
+        $sheet1Xml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $sheet2Xml = (string) $zip->getFromName('xl/worksheets/sheet2.xml');
+        $sheet3Xml = (string) $zip->getFromName('xl/worksheets/sheet3.xml');
+        $zip->close();
+
+        // Verify all 3 styled sheets & real cross-user content
+        $this->assertStringContainsString('Ringkasan_Analisa', $wbXml);
+        $this->assertStringContainsString('Hasil_Analisa_Lengkap', $wbXml);
+        $this->assertStringContainsString('Data_21_Indikator_BRFSS', $wbXml);
+        $this->assertStringContainsString('REKAPITULASI EKSPOR SKRINING DIAXPLAIN', $sheet1Xml);
+        $this->assertStringContainsString('PASIEN-KLINIK-014', $sheet2Xml);
+        $this->assertStringContainsString('Budi Santoso', $sheet2Xml);
+        $this->assertStringContainsString('HeartDiseaseorAttack', $sheet3Xml);
+
+        // Verify audit trail recorded export event
+        $this->assertDatabaseHas('audit_logs', [
+            'aksi' => 'admin.ekspor_seluruh_skrining',
+            'user_id' => $admin->id,
+        ]);
     }
 }

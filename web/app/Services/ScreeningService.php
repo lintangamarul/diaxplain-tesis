@@ -24,9 +24,11 @@ class ScreeningService
         array $features,
         array $physicalMeta = [],
         ?string $patientLabel = null,
-        string $audience = 'awam'
+        string $audience = 'awam',
+        string $source = 'web',
+        ?string $importBatchId = null
     ): Screening {
-        return DB::transaction(function () use ($user, $features, $physicalMeta, $patientLabel, $audience) {
+        return DB::transaction(function () use ($user, $features, $physicalMeta, $patientLabel, $audience, $source, $importBatchId) {
             $screeningId = (string) Str::uuid();
             $caseId = 'scr_' . substr(str_replace('-', '', $screeningId), 0, 12);
             $topK = (int) Setting::getValue('shap_top_k', 6);
@@ -34,12 +36,13 @@ class ScreeningService
             $screening = Screening::create([
                 'id' => $screeningId,
                 'user_id' => $user->id,
+                'import_batch_id' => $importBatchId,
                 'patient_label' => $patientLabel ? trim($patientLabel) : null,
                 'audience' => $audience,
                 'input' => $features,
                 'physical_meta' => $physicalMeta,
                 'consent_data' => true,
-                'source' => 'web',
+                'source' => $source,
             ]);
 
             if (!$user->consent_at) {
