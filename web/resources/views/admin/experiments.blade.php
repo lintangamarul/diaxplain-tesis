@@ -40,6 +40,9 @@
                         ↻ Sinkronkan Artefak ML
                     </button>
                 </form>
+                <a href="{{ route('admin.screenings.export', ['format' => 'xlsx']) }}" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold whitespace-nowrap shadow-xs transition">
+                    Ekspor Seluruh Skrining (XLSX)
+                </a>
                 <a href="{{ route('admin.ratings.export') }}" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold whitespace-nowrap transition">
                     Unduh CSV RM6
                 </a>

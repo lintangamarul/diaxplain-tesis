@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminImportController;
+use App\Http\Controllers\AdminScreeningExportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NakesRatingController;
@@ -49,8 +51,18 @@ Route::middleware(['auth', 'role:nakes|admin'])->prefix('nakes')->name('nakes.')
     Route::post('/penilaian/{interpretation}', [NakesRatingController::class, 'store'])->name('ratings.store');
 });
 
-// Admin Routes (Dashboard Eksperimen E0-E6, SHAP Global, Konfigurasi API Key LLM, Model, Pengguna, Audit)
+// Admin Routes (Dashboard Eksperimen E0-E6, SHAP Global, Impor Massal CSV/XLSX, Konfigurasi API Key LLM, Model, Pengguna, Audit)
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/impor', [AdminImportController::class, 'index'])->name('import.index');
+    Route::get('/impor/template', [AdminImportController::class, 'downloadTemplate'])->name('import.template');
+    Route::post('/impor', [AdminImportController::class, 'store'])->name('import.store');
+    Route::get('/impor/{batch}', [AdminImportController::class, 'show'])->name('import.show');
+    Route::get('/impor/{batch}/export', [AdminImportController::class, 'exportCsv'])->name('import.export');
+    Route::delete('/impor/{batch}', [AdminImportController::class, 'destroy'])->name('import.destroy');
+
+    Route::get('/skrining', [AdminScreeningExportController::class, 'index'])->name('screenings.index');
+    Route::get('/skrining/export', [AdminScreeningExportController::class, 'export'])->name('screenings.export');
+
     Route::get('/eksperimen', [AdminController::class, 'experiments'])->name('experiments');
     Route::post('/eksperimen/sinkron', [AdminController::class, 'syncExperiments'])->name('experiments.sync');
 

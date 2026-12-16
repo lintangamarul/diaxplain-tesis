@@ -18,6 +18,7 @@ class Screening extends Model
     protected $fillable = [
         'id',
         'user_id',
+        'import_batch_id',
         'patient_label',
         'audience',
         'input',
@@ -38,6 +39,11 @@ class Screening extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function importBatch(): BelongsTo
+    {
+        return $this->belongsTo(ImportBatch::class, 'import_batch_id');
     }
 
     public function prediction(): HasOne
